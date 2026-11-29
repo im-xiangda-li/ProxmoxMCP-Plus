@@ -165,6 +165,7 @@ class CommandPolicyConfig(BaseModel):
             "delete_iso",
             "update_container_ssh_keys",
             "update_vm_config",
+            "update_vm_resources",
             "update_container_network",
             "migrate_container",
             "migrate_vm",

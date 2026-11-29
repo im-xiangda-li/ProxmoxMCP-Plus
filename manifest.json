@@ -147,6 +147,10 @@
             "description": "Update sizing, cloud-init, boot media, networking and firmware of an existing QEMU virtual machine"
         },
         {
+            "name": "update_vm_resources",
+            "description": "Change CPU cores, memory or balloon target and extend a disk on an existing QEMU virtual machine"
+        },
+        {
             "name": "get_vm_ip_addresses",
             "description": "Get a running VM's network interfaces and IP addresses via the QEMU guest agent"
         },

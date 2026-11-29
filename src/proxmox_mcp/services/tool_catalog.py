@@ -20,6 +20,7 @@ BUILTIN_TOOL_NAMES = frozenset(
         "import_cloud_image",
         "set_vm_description",
         "update_vm_config",
+        "update_vm_resources",
         "update_container_network",
         "get_vm_ip_addresses",
         "get_next_vmid",
@@ -149,6 +150,7 @@ BUILTIN_TOOL_ANNOTATIONS: dict[str, ToolAnnotations] = {
     "set_container_description": _write(destructive=True, idempotent=True),
     # disk_gb is an increment (+NG), so repeating a call grows the disk again.
     "update_container_resources": _write(destructive=True),
+    "update_vm_resources": _write(destructive=True),
     "update_container_network": _write(destructive=True, idempotent=True),
     "update_container_ssh_keys": _write(destructive=True),
     "migrate_vm": _write(destructive=True),
