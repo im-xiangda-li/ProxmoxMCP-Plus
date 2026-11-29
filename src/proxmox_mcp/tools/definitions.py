@@ -274,6 +274,32 @@ and 1 MiB maximum output per stream. Timeouts may leave partial changes; check
 state before retrying. Prefer an unprivileged SSH account with scoped sudo.
 """
 
+UPDATE_VM_RESOURCES_DESC = """Update resource allocation for a QEMU virtual machine.
+
+Update CPU cores, memory, balloon memory, and/or extend virtual disk size.
+Changes to CPU/memory on a running VM require hotplug=cpu,memory in the VM
+config; without it a shutdown/start cycle is needed.
+
+Parameters:
+node* - Host node name (e.g. 'pve')
+vmid* - VM ID number (e.g. '101')
+cores - New CPU core count (optional)
+memory - New memory size in MB (optional)
+balloon - Target RAM for balloon driver in MiB, 0 to disable (optional)
+disk_gb - Additional disk size to add in GiB (optional)
+disk - Disk identifier to resize (default: 'scsi0')
+
+Notes:
+- After disk resize, you must extend the partition and filesystem inside the
+  VM (e.g. parted, resize2fs for ext4, xfs_growfs for XFS) to use the new space.
+- CPU/memory changes on a running VM require hotplug=cpu,memory in the VM
+  config. Without hotplug support, a shutdown/start cycle is needed.
+
+Examples:
+- Add cores and RAM: node='pve', vmid='100', cores=4, memory=8192
+- Extend disk: node='pve', vmid='100', disk_gb=10
+- Set balloon target: node='pve', vmid='100', balloon=2048"""
+
 # Container tool descriptions
 GET_CONTAINERS_DESC = """List LXC containers across the cluster (or filter by node).
 

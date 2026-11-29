@@ -74,6 +74,7 @@ from proxmox_mcp.tools.definitions import (
     UPDATE_CONTAINER_RESOURCES_DESC,
     UPDATE_CONTAINER_SSH_KEYS_DESC,
     UPDATE_VM_CONFIG_DESC,
+    UPDATE_VM_RESOURCES_DESC,
 )
 from proxmox_mcp.security.access import client_principal, permitted_targets
 from proxmox_mcp.tools.base import ProxmoxTool
@@ -534,6 +535,30 @@ class VMToolsPlugin(RegistryPluginBase):
                 vmid,
                 force,
                 purge=purge,
+                approval_token=approval_token,
+                target=target,
+            )
+
+        @server.tool_registry.tool(description=UPDATE_VM_RESOURCES_DESC)
+        def update_vm_resources(
+            node: Annotated[str, Field(description="Host node name (e.g. 'pve')")],
+            vmid: Annotated[str, Field(description="VM ID number (e.g. '101')")],
+            cores: Annotated[Optional[int], Field(description="New CPU core count", ge=1)] = None,
+            memory: Annotated[Optional[int], Field(description="New memory size in MB", ge=64)] = None,
+            balloon: Annotated[Optional[int], Field(description="Balloon driver target RAM in MiB, 0 to disable", ge=0)] = None,
+            disk_gb: Annotated[Optional[int], Field(description="Additional disk size in GiB to add", ge=1)] = None,
+            disk: Annotated[str, Field(description="Disk identifier to resize", default="scsi0")] = "scsi0",
+            approval_token: Annotated[Optional[str], Field(description="Optional approval token for high-risk operations", default=None)] = None,
+            target: Annotated[Optional[str], Field(description="Configured target name; required when multiple targets exist", default=None)] = None,
+        ) -> Any:
+            return self._wrap_sync(server, "update_vm_resources", lambda ts: ts.vm_tools.update_vm_resources, high_risk=True)(
+                node,
+                vmid,
+                cores=cores,
+                memory=memory,
+                balloon=balloon,
+                disk_gb=disk_gb,
+                disk=disk,
                 approval_token=approval_token,
                 target=target,
             )

@@ -1438,3 +1438,126 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
             raise e
         except Exception as e:
             self._handle_error(f"delete VM {vmid}", e)
+
+    def update_vm_resources(
+        self,
+        node: str,
+        vmid: str,
+        cores: Optional[int] = None,
+        memory: Optional[int] = None,
+        balloon: Optional[int] = None,
+        disk_gb: Optional[int] = None,
+        disk: str = "scsi0",
+        approval_token: Optional[str] = None,
+    ) -> List[Content]:
+        """Update CPU, memory, balloon, and/or disk resources for a QEMU VM.
+
+        Parameters:
+            node: Proxmox node name.
+            vmid: VM ID as a string.
+            cores: New CPU core count.
+            memory: New memory size in MB.
+            balloon: Balloon driver target RAM in MiB (0 to disable).
+            disk_gb: Additional disk size in GiB to add.
+            disk: Disk identifier to resize (default 'scsi0').
+        """
+        if cores is None and memory is None and balloon is None and disk_gb is None:
+            raise ValueError(
+                "At least one of cores, memory, balloon, or disk_gb must be provided"
+            )
+
+        try:
+            # Get current VM state
+            vm_status = self.proxmox.nodes(node).qemu(vmid).status.current.get()
+            vm_config = _as_dict(self.proxmox.nodes(node).qemu(vmid).config.get())
+        except Exception as e:
+            if "does not exist" in str(e).lower() or "not found" in str(e).lower():
+                raise ValueError(f"VM {vmid} not found on node {node}")
+            self._handle_error(f"lookup VM {vmid}", e)
+
+        vm_name = vm_status.get("name", f"VM-{vmid}")
+        is_running = vm_status.get("status") == "running"
+
+        # Build result sections
+        changes: list[str] = []
+        warnings: list[str] = []
+
+        # --- Config changes (cores, memory, balloon) ---
+        update_params: dict[str, Any] = {}
+
+        if cores is not None:
+            update_params["cores"] = cores
+            changes.append(f"cores={cores}")
+
+        if memory is not None:
+            update_params["memory"] = str(memory)
+            changes.append(f"memory={memory}MiB")
+
+        if balloon is not None:
+            update_params["balloon"] = balloon
+            if balloon == 0:
+                changes.append("balloon=disabled")
+            else:
+                changes.append(f"balloon={balloon}MiB")
+
+        if update_params:
+            # Hotplug check for running VMs
+            if is_running and (cores is not None or memory is not None):
+                hotplug_config = vm_config.get("hotplug", "")
+                hotplug_features = {
+                    f.strip() for f in hotplug_config.split(",") if f.strip()
+                }
+                missing = []
+                if cores is not None and "cpu" not in hotplug_features:
+                    missing.append("cpu")
+                if memory is not None and "memory" not in hotplug_features:
+                    missing.append("memory")
+                if missing:
+                    warnings.append(
+                        f"VM is running but hotplug does not include {', '.join(missing)}. "
+                        "Config changes will be saved but require a VM shutdown/start to apply."
+                    )
+
+            try:
+                self.proxmox.nodes(node).qemu(vmid).config.put(**update_params)
+            except Exception as e:
+                self._handle_error(f"update VM {vmid} config", e)
+
+        # --- Disk resize ---
+        if disk_gb is not None:
+            try:
+                size_str = f"+{disk_gb}G"
+                self.proxmox.nodes(node).qemu(vmid).resize.put(
+                    disk=disk, size=size_str
+                )
+                changes.append(f"{disk}+={disk_gb}G")
+                warnings.append(
+                    "Disk resize only increases the virtual disk. You must extend the "
+                    "partition and filesystem inside the VM to use the new space "
+                    f"(e.g. growpart, resize2fs, or xfs_growfs on {disk})."
+                )
+            except Exception as e:
+                self._handle_error(f"resize VM {vmid} disk", e)
+
+        # --- Build response ---
+        lines = [f"VM {vmid} ({vm_name}) resources updated on {node}", ""]
+        if changes:
+            lines.append("Changes:")
+            for c in changes:
+                lines.append(f"  - {c}")
+        else:
+            lines.append("No changes applied.")
+
+        if warnings:
+            lines.append("")
+            lines.append("Warnings:")
+            for w in warnings:
+                lines.append(f"  - {w}")
+
+        if is_running and (cores is not None or memory is not None) and not any(
+            "hotplug" in w for w in warnings
+        ):
+            lines.append("")
+            lines.append("Note: hotplug is enabled — changes may apply without a reboot.")
+
+        return [Content(type="text", text="\n".join(lines))]
