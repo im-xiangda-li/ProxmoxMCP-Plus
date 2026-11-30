@@ -212,6 +212,8 @@ class ProxmoxMCPServer:
             oauth_raw = os.getenv("MCP_OAUTH_ENABLED", "false").strip().lower()
             if self.config.mcp.transport == "SSE" and oauth_raw in {"1", "true", "yes", "on"}:
                 raise ValueError("MCP OAuth mode supports STREAMABLE HTTP only")
+            if self.config.mcp.transport == "SSE" and self.config.mcp.stateless_http:
+                raise ValueError("MCP stateless HTTP mode supports STREAMABLE HTTP only")
         if transport_security is None:
             self.mcp = FastMCP(
                 "ProxmoxMCP",
@@ -221,6 +223,7 @@ class ProxmoxMCPServer:
                 auth_server_provider=self.oauth_provider,
                 auth=oauth_auth,
                 lifespan=self._lifespan,
+                stateless_http=self.config.mcp.stateless_http,
             )
         else:
             self.mcp = FastMCP(
@@ -232,6 +235,7 @@ class ProxmoxMCPServer:
                 auth_server_provider=self.oauth_provider,
                 auth=oauth_auth,
                 lifespan=self._lifespan,
+                stateless_http=self.config.mcp.stateless_http,
             )
         if self.oauth_provider is not None:
             self.oauth_provider.register_routes(self.mcp)
