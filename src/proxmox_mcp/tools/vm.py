@@ -32,6 +32,13 @@ from proxmox_mcp.security.resources import validate_segment
 from proxmoxer.core import ResourceException
 
 
+# Disk buses whose size can be changed with PUT .../resize. Mirrors the device grammar used by
+# vm_media in guest_config.py, minus netN (not a disk) and the non-disk pseudo-volumes.
+_RESIZABLE_DISK_RE = re.compile(
+    r"(?:scsi(?:[0-9]|[12][0-9]|30)|virtio(?:[0-9]|1[0-5])|sata[0-5]|ide[0-3])"
+)
+
+
 def _as_dict(maybe: Any) -> Dict:
     """Return dict; unwrap {'data': dict}; else {}."""
     if isinstance(maybe, dict):
@@ -1466,6 +1473,38 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
                 "At least one of cores, memory, balloon, or disk_gb must be provided"
             )
 
+        # --- Input validation (before any API call) ---
+        if cores is not None and cores < 1:
+            raise ValueError("cores must be at least 1")
+        if memory is not None and memory < 64:
+            raise ValueError("memory must be at least 64 MiB")
+        if balloon is not None and balloon < 0:
+            raise ValueError("balloon must be 0 (disable ballooning) or a positive MiB target")
+        if disk_gb is not None:
+            if disk_gb < 1:
+                raise ValueError(
+                    "disk_gb must be at least 1; resizes are additive increments in GiB"
+                )
+            if not _RESIZABLE_DISK_RE.fullmatch(disk):
+                raise ValueError(
+                    f"disk must be a resizable QEMU disk bus, got {disk!r}: "
+                    "scsi0-scsi30, virtio0-virtio15, sata0-sata5 or ide0-ide3. "
+                    "efidisk0 and tpmstate0 cannot be resized."
+                )
+
+        def _hotplug_features(raw: Any) -> set[str]:
+            """Hotplug features for a VM config value.
+
+            Proxmox defaults: unset or "1" means disk,network,usb (so cpu and memory are OFF
+            unless listed), and "0" means no hotplug at all.
+            """
+            value = "" if raw is None else str(raw).strip()
+            if value == "0":
+                return set()
+            if value in {"", "1"}:
+                value = "disk,network,usb"
+            return {f.strip() for f in value.split(",") if f.strip()}
+
         try:
             # Get current VM state
             vm_status = self.proxmox.nodes(node).qemu(vmid).status.current.get()
@@ -1477,6 +1516,21 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
 
         vm_name = vm_status.get("name", f"VM-{vmid}")
         is_running = vm_status.get("status") == "running"
+
+        # Proxmox requires balloon <= memory when ballooning is enabled. Compare against the
+        # requested memory, or the VM's current memory when only balloon is being set.
+        if balloon is not None and balloon > 0:
+            effective_memory = memory
+            if effective_memory is None:
+                try:
+                    effective_memory = int(str(vm_config.get("memory")))
+                except (TypeError, ValueError):
+                    effective_memory = None
+            if effective_memory is not None and balloon > effective_memory:
+                raise ValueError(
+                    f"balloon ({balloon} MiB) cannot exceed memory ({effective_memory} MiB); "
+                    "raise memory in the same call or lower the balloon target"
+                )
 
         # Build result sections
         changes: list[str] = []
@@ -1501,21 +1555,22 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
                 changes.append(f"balloon={balloon}MiB")
 
         if update_params:
-            # Hotplug check for running VMs
+            # Hotplug check for running VMs. cpu/memory are only hotpluggable when explicitly
+            # named in `hotplug`; unset and "1" mean disk,network,usb only, "0" means none.
             if is_running and (cores is not None or memory is not None):
-                hotplug_config = vm_config.get("hotplug", "")
-                hotplug_features = {
-                    f.strip() for f in hotplug_config.split(",") if f.strip()
-                }
+                features = _hotplug_features(vm_config.get("hotplug"))
                 missing = []
-                if cores is not None and "cpu" not in hotplug_features:
+                if cores is not None and "cpu" not in features:
                     missing.append("cpu")
-                if memory is not None and "memory" not in hotplug_features:
+                if memory is not None and "memory" not in features:
                     missing.append("memory")
                 if missing:
+                    raw_hotplug = vm_config.get("hotplug")
+                    shown = "unset" if raw_hotplug is None else repr(str(raw_hotplug))
                     warnings.append(
-                        f"VM is running but hotplug does not include {', '.join(missing)}. "
-                        "Config changes will be saved but require a VM shutdown/start to apply."
+                        f"VM is running but hotplug is {shown}, which does not include "
+                        f"{', '.join(missing)}. The config is saved but only takes effect "
+                        "after the next shutdown/start."
                     )
 
             try:
@@ -1524,11 +1579,23 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
                 self._handle_error(f"update VM {vmid} config", e)
 
         # --- Disk resize ---
+        resize_upid: Any = None
+        resize_job: Optional[Dict[str, Any]] = None
         if disk_gb is not None:
             try:
                 size_str = f"+{disk_gb}G"
-                self.proxmox.nodes(node).qemu(vmid).resize.put(
+                # PUT, not POST: some Proxmox versions reject POST on this endpoint.
+                resize_upid = self.proxmox.nodes(node).qemu(vmid).resize.put(
                     disk=disk, size=size_str
+                )
+                # Storage resizes can run long enough to matter; register the UPID so callers
+                # can follow it with get_job / poll_job, as update_container_resources does.
+                resize_job = self._register_background_job(
+                    tool_name="update_vm_resources",
+                    summary=f"Resize VM {vmid} {disk} {size_str}",
+                    node=node,
+                    upid=resize_upid,
+                    metadata={"vmid": vmid, "disk": disk, "increment": size_str},
                 )
                 changes.append(f"{disk}+={disk_gb}G")
                 warnings.append(
@@ -1558,6 +1625,15 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
             "hotplug" in w for w in warnings
         ):
             lines.append("")
-            lines.append("Note: hotplug is enabled — changes may apply without a reboot.")
+            lines.append(
+                "Note: cpu/memory are listed in hotplug on this VM, so the change may "
+                "take effect without a reboot."
+            )
+
+        if resize_upid:
+            lines.append("")
+            lines.append(f"Resize task: {resize_upid}")
+            if resize_job:
+                lines.append(f"Job: {resize_job.get('job_id')} (follow it with poll_job)")
 
         return [Content(type="text", text="\n".join(lines))]

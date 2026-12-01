@@ -12,6 +12,7 @@ from mcp.types import CallToolRequest, ToolAnnotations
 
 from proxmox_mcp.server import ProxmoxMCPServer
 from proxmox_mcp.services.tool_catalog import BUILTIN_TOOL_ANNOTATIONS, BUILTIN_TOOL_NAMES
+from proxmox_mcp.tools.vm import VMTools
 from proxmox_mcp.services.tool_wrappers import _READ_ONLY_TOOLS
 from proxmox_mcp.services.tool_registry import ToolRegistry
 from proxmox_mcp.tools.backup import BackupTools
@@ -101,6 +102,24 @@ def test_repeated_disk_growth_is_not_advertised_as_idempotent():
     assert api.nodes.return_value.lxc.return_value.resize.put.call_args_list == [
         call(disk="rootfs", size="+5G"), call(disk="rootfs", size="+5G")]
     assert BUILTIN_TOOL_ANNOTATIONS["update_container_resources"].idempotentHint is False
+
+
+def test_vm_disk_growth_is_advertised_as_destructive_and_not_idempotent():
+    api = Mock()
+    vm = api.nodes.return_value.qemu.return_value
+    vm.status.current.get.return_value = {"status": "stopped", "name": "test-vm"}
+    vm.config.get.return_value = {"name": "test-vm", "hotplug": "disk,network,usb"}
+    vm.resize.put.return_value = "UPID:pve:resize"
+
+    tools = VMTools(api)
+    for _ in range(2):
+        tools.update_vm_resources("pve", "100", disk_gb=5)
+
+    assert vm.resize.put.call_args_list == [
+        call(disk="scsi0", size="+5G"), call(disk="scsi0", size="+5G")]
+    annotations = BUILTIN_TOOL_ANNOTATIONS["update_vm_resources"]
+    assert annotations.destructiveHint is True
+    assert annotations.idempotentHint is False
 
 
 @pytest.mark.parametrize("mode", ["stop", "suspend"])

@@ -126,6 +126,9 @@ the selected target's command_policy.high_risk_* settings.
 Cloud-init fields take effect at the guest's next boot. Firmware settings may
 remain pending until the VM is stopped and started.
 
+This tool cannot grow a disk and has no balloon parameter. For those, and for a resource-only change
+on an existing VM, use update_vm_resources.
+
 Examples:
 update_vm_config node='pve' vmid='105' memory=4096 ciuser='hola' sshkeys='ssh-ed25519 AAAA... ci@host'
 update_vm_config node='pve' vmid='105' bios='ovmf' secure_boot=true tpm=true storage='local-lvm'"""
@@ -274,31 +277,43 @@ and 1 MiB maximum output per stream. Timeouts may leave partial changes; check
 state before retrying. Prefer an unprivileged SSH account with scoped sudo.
 """
 
-UPDATE_VM_RESOURCES_DESC = """Update resource allocation for a QEMU virtual machine.
+UPDATE_VM_RESOURCES_DESC = """Change resource allocation on an EXISTING QEMU VM: CPU cores, memory, balloon
+target and/or disk size.
 
-Update CPU cores, memory, balloon memory, and/or extend virtual disk size.
-Changes to CPU/memory on a running VM require hotplug=cpu,memory in the VM
-config; without it a shutdown/start cycle is needed.
+Choose this tool over update_vm_config when the change is only about resources, and specifically when you
+need something update_vm_config cannot do:
+- grow a disk. update_vm_config never resizes; this tool uses PUT .../resize.
+- set the balloon target. update_vm_config has no balloon parameter.
+Keep update_vm_config for provisioning: cloud-init (ciuser, sshkeys, ipconfig0), ISO media, boot order,
+net0 bridge and firmware. It also accepts cores/memory, so when one change covers cloud-init as well, send
+that as update_vm_config and use this tool only for the disk or balloon part.
 
 Parameters:
 node* - Host node name (e.g. 'pve')
 vmid* - VM ID number (e.g. '101')
-cores - New CPU core count (optional)
-memory - New memory size in MB (optional)
-balloon - Target RAM for balloon driver in MiB, 0 to disable (optional)
-disk_gb - Additional disk size to add in GiB (optional)
-disk - Disk identifier to resize (default: 'scsi0')
+cores - New CPU core count, at least 1 (optional)
+memory - New memory size in MiB, at least 64 (optional)
+balloon - Balloon driver target in MiB; 0 disables ballooning (optional)
+disk_gb - GiB to ADD to the disk, at least 1. Additive: a repeated call grows it again (optional)
+disk - Disk to resize: scsi0-scsi30, virtio0-virtio15, sata0-sata5 or ide0-ide3 (default 'scsi0')
 
-Notes:
-- After disk resize, you must extend the partition and filesystem inside the
-  VM (e.g. parted, resize2fs for ext4, xfs_growfs for XFS) to use the new space.
-- CPU/memory changes on a running VM require hotplug=cpu,memory in the VM
-  config. Without hotplug support, a shutdown/start cycle is needed.
+Hotplug: on a RUNNING VM, cpu/memory apply immediately only when the VM's hotplug setting names them. An
+unset hotplug, or hotplug='1', means disk,network,usb only; hotplug='0' means no hotplug at all. When they
+are missing the config is still saved and the response says so, but the guest keeps its old sizing until
+the next shutdown/start.
+
+Disk resize grows the VIRTUAL disk only. Extend the partition and filesystem inside the guest afterwards
+(growpart plus resize2fs for ext4, xfs_growfs for XFS) or the new space stays unusable. A storage resize may
+return a task UPID; the response reports it, plus a job id when job tracking is enabled.
+
+Validation: balloon must not exceed memory when ballooning is enabled, and efidisk0 or tpmstate0 cannot be
+resized.
 
 Examples:
 - Add cores and RAM: node='pve', vmid='100', cores=4, memory=8192
-- Extend disk: node='pve', vmid='100', disk_gb=10
-- Set balloon target: node='pve', vmid='100', balloon=2048"""
+- Grow a disk: node='pve', vmid='100', disk_gb=10, disk='scsi0'
+- Set balloon target: node='pve', vmid='100', balloon=2048
+- Disable ballooning: node='pve', vmid='100', balloon=0"""
 
 # Container tool descriptions
 GET_CONTAINERS_DESC = """List LXC containers across the cluster (or filter by node).

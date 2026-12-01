@@ -547,7 +547,7 @@ class VMToolsPlugin(RegistryPluginBase):
             memory: Annotated[Optional[int], Field(description="New memory size in MB", ge=64)] = None,
             balloon: Annotated[Optional[int], Field(description="Balloon driver target RAM in MiB, 0 to disable", ge=0)] = None,
             disk_gb: Annotated[Optional[int], Field(description="Additional disk size in GiB to add", ge=1)] = None,
-            disk: Annotated[str, Field(description="Disk identifier to resize", default="scsi0")] = "scsi0",
+            disk: Annotated[str, Field(description="Disk to resize: scsi0-scsi30, virtio0-virtio15, sata0-sata5 or ide0-ide3", default="scsi0")] = "scsi0",
             approval_token: Annotated[Optional[str], Field(description="Optional approval token for high-risk operations", default=None)] = None,
             target: Annotated[Optional[str], Field(description="Configured target name; required when multiple targets exist", default=None)] = None,
         ) -> Any:
