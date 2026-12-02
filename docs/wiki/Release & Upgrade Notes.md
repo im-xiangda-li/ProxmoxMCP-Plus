@@ -18,6 +18,12 @@ Use this page to track version-level behavior changes, upgrade steps, and rollba
 
 ## Release History
 
+### Version `0.7.5`
+
+- Adds opt-in stateless Streamable HTTP mode (`mcp.stateless_http` / `MCP_STATELESS_HTTP`) so clients survive container restarts without `404` session errors.
+- Updates `pydantic-monty`, `pydantic-monty-client`, and `pydantic-monty-runtime` to `1.7.0` in the hashed runtime lock.
+- See [v0.7.5 notes](../releases/v0.7.5.md).
+
 ### Version `0.7.4`
 
 - Adds optional direct SSH for Linux VM commands while retaining the Guest Agent default.
