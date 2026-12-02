@@ -53,6 +53,9 @@ services:
       # Required unless explicitly protected by external authentication.
       - MCP_ALLOW_UNAUTHENTICATED_HTTP=${MCP_ALLOW_UNAUTHENTICATED_HTTP:-false}
       - MCP_API_KEY=${MCP_API_KEY:-}
+      # true: no server-side sessions, so clients survive container restarts.
+      # Trade-off: no server-to-client requests; tool-list changes need a reconnect.
+      - MCP_STATELESS_HTTP=${MCP_STATELESS_HTTP:-false}
       # Optional OAuth + PKCE browser gate implemented with the MCP Python SDK.
       # /authorize validates the OAuth request and redirects to /oauth/consent,
       # where the user enters MCP_API_KEY. The client never receives the API key.

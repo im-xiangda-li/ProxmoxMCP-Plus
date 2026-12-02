@@ -209,6 +209,8 @@ class MCPConfig(BaseModel):
     tool_allowlist: Optional[List[str]] = None
     tool_denylist: Optional[List[str]] = None
     allow_unauthenticated_http: bool = False
+    # Opt-in: Streamable HTTP without server-side sessions survives restarts.
+    stateless_http: bool = False
     # Opt-in: legacy full catalog remains the default for existing clients.
     code_mode: bool = False
     code_mode_pool_reuse: bool = False

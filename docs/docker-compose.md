@@ -13,6 +13,8 @@ docker compose --profile mcp-http up -d --build proxmox-mcp-http
 
 Connect locally to `http://127.0.0.1:8000/mcp` with `Authorization: Bearer <MCP_API_KEY>`. This mode does not need `PROXMOX_API_KEY`. Existing explicit external-auth opt-out settings for MCP HTTP still apply; a configured MCP key is always enforced.
 
+Clients keep their MCP session ID across container restarts, image updates included. By default the server keeps sessions in memory, so after a restart it answers the old ID with `404` and some clients stay disconnected until they are restarted. Set `MCP_STATELESS_HTTP=true` (or `mcp.stateless_http: true`) to run Streamable HTTP without server-side sessions: every request is handled on its own and a restart goes unnoticed. In this mode the server cannot send requests or notifications to the client, and clients see changed tools only after reconnecting. Bearer and OAuth authentication are checked per request and are unaffected. The setting is rejected with SSE transport.
+
 ## OpenAPI only
 
 ```bash

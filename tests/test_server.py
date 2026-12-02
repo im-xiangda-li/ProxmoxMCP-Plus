@@ -2072,3 +2072,76 @@ async def test_code_mode_pool_transport_lifecycle(mock_proxmox, tmp_path, transp
         assert mode._pool is None
     finally:
         instance.close()
+
+
+def _write_http_config(tmp_path, transport="STREAMABLE", **mcp):
+    config_path = tmp_path / "config_http.json"
+    config_path.write_text(json.dumps({
+        "proxmox": {"host": "test.proxmox.com", "port": 8006, "verify_ssl": True, "service": "PVE"},
+        "auth": {"user": "test@pve", "token_name": "test_token", "token_value": "test_value"},
+        "logging": {"level": "INFO"},
+        "mcp": {"transport": transport, **mcp},
+    }))
+    return str(config_path)
+
+
+@pytest.mark.parametrize("value, expected", [("true", True), ("off", False)])
+def test_stateless_http_env_overrides_file(tmp_path, monkeypatch, value, expected):
+    monkeypatch.setenv("MCP_STATELESS_HTTP", value)
+    config_path = _write_http_config(tmp_path, stateless_http=not expected)
+    assert load_config(config_path).mcp.stateless_http is expected
+
+
+def test_stateless_http_defaults_off_and_rejects_malformed_env(tmp_path, monkeypatch):
+    config_path = _write_http_config(tmp_path)
+    assert load_config(config_path).mcp.stateless_http is False
+    monkeypatch.setenv("MCP_STATELESS_HTTP", "maybe")
+    with pytest.raises(ValueError, match="MCP_STATELESS_HTTP must be a boolean value"):
+        load_config(config_path)
+
+
+def test_stateless_http_is_rejected_for_sse(mock_proxmox, tmp_path):
+    with pytest.raises(ValueError, match="stateless HTTP mode supports STREAMABLE HTTP only"):
+        ProxmoxMCPServer(_write_http_config(tmp_path, transport="SSE", stateless_http=True))
+
+
+@pytest.mark.parametrize("stateless, expected_status", [(True, 200), (False, 404)])
+def test_session_id_from_before_restart(mock_proxmox, tmp_path, stateless, expected_status):
+    """A client keeps the session ID of the previous server process across a restart."""
+    from starlette.testclient import TestClient
+
+    config_path = _write_http_config(tmp_path, stateless_http=stateless)
+    headers = {"Accept": "application/json, text/event-stream"}
+    initialize = {
+        "jsonrpc": "2.0", "id": 1, "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "pytest", "version": "1"},
+        },
+    }
+
+    before = ProxmoxMCPServer(config_path)
+    try:
+        with TestClient(before.mcp.streamable_http_app(), base_url="http://localhost:8000") as client:
+            response = client.post("/mcp", headers=headers, json=initialize)
+        assert response.status_code == 200
+        # Stateful servers issue a session ID; stateless ones issue none, so use any stale one.
+        session_id = response.headers.get("mcp-session-id", "00000000deadbeef00000000deadbeef")
+    finally:
+        before.close()
+
+    after = ProxmoxMCPServer(config_path)
+    try:
+        with TestClient(after.mcp.streamable_http_app(), base_url="http://localhost:8000") as client:
+            response = client.post(
+                "/mcp",
+                headers={**headers, "mcp-session-id": session_id},
+                json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+            )
+    finally:
+        after.close()
+
+    assert response.status_code == expected_status
+    if stateless:
+        assert '"get_nodes"' in response.text

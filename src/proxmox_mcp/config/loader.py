@@ -73,6 +73,9 @@ def _apply_mcp_env_overrides(config_data: Dict[str, Any]) -> None:
     allow_unauthenticated = _parse_bool_env("MCP_ALLOW_UNAUTHENTICATED_HTTP")
     if allow_unauthenticated is not None:
         overrides["allow_unauthenticated_http"] = allow_unauthenticated
+    stateless_http = _parse_bool_env("MCP_STATELESS_HTTP")
+    if stateless_http is not None:
+        overrides["stateless_http"] = stateless_http
     if "MCP_CODE_MODE" in os.environ:
         overrides["code_mode"] = _bool_env("MCP_CODE_MODE")
     if "MCP_CODE_MODE_POOL_REUSE" in os.environ:
