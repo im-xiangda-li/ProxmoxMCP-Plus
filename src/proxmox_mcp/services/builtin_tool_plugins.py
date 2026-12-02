@@ -542,7 +542,7 @@ class VMToolsPlugin(RegistryPluginBase):
         @server.tool_registry.tool(description=UPDATE_VM_RESOURCES_DESC)
         def update_vm_resources(
             node: Annotated[str, Field(description="Host node name (e.g. 'pve')")],
-            vmid: Annotated[str, Field(description="VM ID number (e.g. '101')")],
+            vmid: Annotated[str, Field(description="VM ID number (e.g. '101')", pattern=r"^\d+$")],
             cores: Annotated[Optional[int], Field(description="New CPU core count", ge=1)] = None,
             memory: Annotated[Optional[int], Field(description="New memory size in MB", ge=64)] = None,
             balloon: Annotated[Optional[int], Field(description="Balloon driver target RAM in MiB, 0 to disable", ge=0)] = None,

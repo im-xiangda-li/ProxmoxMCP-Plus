@@ -1608,12 +1608,11 @@ VM {vmid} ({vm_name}) is being deleted from node {node}"""
 
         # --- Build response ---
         lines = [f"VM {vmid} ({vm_name}) resources updated on {node}", ""]
-        if changes:
-            lines.append("Changes:")
-            for c in changes:
-                lines.append(f"  - {c}")
-        else:
-            lines.append("No changes applied.")
+        # The guard at the top of the method rejects a call with no resources, so at least one
+        # change is always collected here and there is no empty-changes branch to test.
+        lines.append("Changes:")
+        for c in changes:
+            lines.append(f"  - {c}")
 
         if warnings:
             lines.append("")

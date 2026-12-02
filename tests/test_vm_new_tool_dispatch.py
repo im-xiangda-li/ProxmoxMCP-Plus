@@ -11,12 +11,12 @@ from proxmox_mcp.server import ProxmoxMCPServer
 
 APPROVAL = "test-vm-tool-approval"
 DIGEST = "a" * 40
-MUTATIONS = ("migrate_vm", "import_cloud_image", "configure_vm_serial_console")
+MUTATIONS = ("migrate_vm", "import_cloud_image", "configure_vm_serial_console", "update_vm_resources")
 ALL_TOOLS = ("preflight_vm_migration", *MUTATIONS)
 
 
 def _arguments(tool):
-    args = {"node": "sam", "vmid": "142", "target": "chosen"}
+    args: dict = {"node": "sam", "vmid": "142", "target": "chosen"}
     if tool in {"preflight_vm_migration", "migrate_vm"}:
         args["destination"] = "six"
     if tool == "migrate_vm":
@@ -35,6 +35,8 @@ def _arguments(tool):
         )
     elif tool == "configure_vm_serial_console":
         args["confirm_display_change"] = True
+    elif tool == "update_vm_resources":
+        args["cores"] = 4
     return args
 
 
@@ -239,6 +241,16 @@ async def test_approved_vm_mutations_reach_real_handler_without_leaking_token(tm
     try:
         result = await server.mcp.call_tool(tool, {**_arguments(tool), "approval_token": APPROVAL})
         content = result[0] if isinstance(result, tuple) else result
+        if tool == "update_vm_resources":
+            text = content[0].text
+            assert "resources updated" in text
+            assert "cores=4" in text
+            guest = fixtures["chosen"][2]
+            guest.config.put.assert_called_once_with(cores=4)
+            guest.resize.put.assert_not_called()
+            fixtures["other"][0].nodes.assert_not_called()
+            fixtures["other"][0].cluster.resources.get.assert_not_called()
+            return
         payload = json.loads(content[0].text)
         if tool == "configure_vm_serial_console":
             assert payload["changed"] is True

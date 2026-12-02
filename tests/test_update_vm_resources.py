@@ -13,6 +13,9 @@ def api():
     vm = api.nodes.return_value.qemu.return_value
     vm.status.current.get.return_value = {'status': 'stopped', 'name': 'test-vm'}
     vm.config.get.return_value = {'name': 'test-vm', 'hotplug': 'disk,network'}
+    # A synchronous resize returns no task, which is the common case. Tests that care about
+    # the UPID override this explicitly.
+    vm.resize.put.return_value = None
     return api
 
 
@@ -181,3 +184,78 @@ def test_resize_upid_is_registered_as_a_background_job(api, tmp_path):
         assert jobs[0]["upid"] == "UPID:pve:0002:resize:100:root@pam:"
         assert jobs[0]["tool_name"] == "update_vm_resources"
     assert "Job:" in text
+
+
+# --- the remaining guard and failure paths the coverage gate requires ---
+
+def test_rejects_cores_below_one(api):
+    with pytest.raises(ValueError, match='cores must be at least 1'):
+        VMTools(api).update_vm_resources('pve1', '100', cores=0)
+
+
+def test_rejects_memory_below_64(api):
+    with pytest.raises(ValueError, match='memory must be at least 64'):
+        VMTools(api).update_vm_resources('pve1', '100', memory=32)
+
+
+def test_lookup_failure_that_is_not_a_missing_vm_delegates_to_handle_error(api):
+    api.nodes.return_value.qemu.return_value.status.current.get.side_effect = Exception(
+        '500 connection refused'
+    )
+    with pytest.raises(RuntimeError, match='Failed to lookup VM 100'):
+        VMTools(api).update_vm_resources('pve1', '100', cores=4)
+
+
+def test_config_put_failure_delegates_to_handle_error(api):
+    api.nodes.return_value.qemu.return_value.config.put.side_effect = Exception('500 boom')
+    with pytest.raises(RuntimeError, match='Failed to update VM 100 config'):
+        VMTools(api).update_vm_resources('pve1', '100', cores=4)
+
+
+def test_resize_failure_delegates_to_handle_error(api):
+    api.nodes.return_value.qemu.return_value.resize.put.side_effect = Exception('500 boom')
+    with pytest.raises(RuntimeError, match='Failed to resize VM 100 disk'):
+        VMTools(api).update_vm_resources('pve1', '100', disk_gb=5)
+
+
+def test_balloon_skips_the_memory_check_when_config_has_no_memory(api):
+    api.nodes.return_value.qemu.return_value.config.get.return_value = {
+        'name': 'test-vm', 'hotplug': 'disk'}
+    VMTools(api).update_vm_resources('pve1', '100', balloon=2048)
+    api.nodes.return_value.qemu.return_value.config.put.assert_called_once_with(balloon=2048)
+
+
+def test_balloon_skips_the_memory_check_when_config_memory_is_not_numeric(api):
+    api.nodes.return_value.qemu.return_value.config.get.return_value = {
+        'name': 'test-vm', 'memory': 'lots', 'hotplug': 'disk'}
+    VMTools(api).update_vm_resources('pve1', '100', balloon=2048)
+    api.nodes.return_value.qemu.return_value.config.put.assert_called_once_with(balloon=2048)
+
+
+def test_running_vm_with_only_balloon_emits_no_hotplug_note(api):
+    vm = api.nodes.return_value.qemu.return_value
+    vm.status.current.get.return_value = {'status': 'running', 'name': 'test-vm'}
+
+    text = _text(VMTools(api).update_vm_resources('pve1', '100', balloon=2048))
+    assert 'hotplug' not in text
+    assert 'take effect without a reboot' not in text
+
+
+def test_hotplug_naming_cpu_only_still_warns_for_memory(api):
+    vm = api.nodes.return_value.qemu.return_value
+    vm.status.current.get.return_value = {'status': 'running', 'name': 'test-vm'}
+    vm.config.get.return_value = {'name': 'test-vm', 'hotplug': 'cpu'}
+
+    text = _text(VMTools(api).update_vm_resources('pve1', '100', memory=4096))
+    assert 'does not include memory' in text
+    assert 'does not include cpu' not in text
+
+
+def test_hotplug_naming_memory_only_still_warns_for_cores(api):
+    vm = api.nodes.return_value.qemu.return_value
+    vm.status.current.get.return_value = {'status': 'running', 'name': 'test-vm'}
+    vm.config.get.return_value = {'name': 'test-vm', 'hotplug': 'memory'}
+
+    text = _text(VMTools(api).update_vm_resources('pve1', '100', cores=4))
+    assert 'does not include cpu' in text
+    assert 'does not include memory' not in text
