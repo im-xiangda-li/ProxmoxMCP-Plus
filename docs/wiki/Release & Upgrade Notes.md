@@ -18,6 +18,11 @@ Use this page to track version-level behavior changes, upgrade steps, and rollba
 
 ## Release History
 
+### Version `0.7.6`
+
+- Adds `update_vm_resources` for QEMU VM CPU cores, memory, balloon target, and additive disk resizing (`PUT .../resize`) with background job tracking, explicit `hotplug` warnings on running VMs, and high-risk policy enforcement.
+- See [v0.7.6 notes](../releases/v0.7.6.md).
+
 ### Version `0.7.5`
 
 - Adds opt-in stateless Streamable HTTP mode (`mcp.stateless_http` / `MCP_STATELESS_HTTP`) so clients survive container restarts without `404` session errors.
