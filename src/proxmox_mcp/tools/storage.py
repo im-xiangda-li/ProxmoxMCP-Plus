@@ -93,6 +93,69 @@ class StorageTools(ProxmoxTool):
             )
         return None
 
+    def _cluster_storage_rows(self) -> dict[tuple[str, str], dict] | None:
+        """Index ``/cluster/resources?type=storage`` rows by ``(storage, node)``.
+
+        The rows come from the pvestatd cache, so one request covers every
+        storage on every node. ``/nodes/{node}/storage/{storage}/status`` scans
+        all storages of the node for each call instead.
+
+        Returns ``None`` when the cluster view is unavailable or has no usable
+        storage rows, so the caller falls back to per-storage status lookups.
+        """
+        try:
+            resources = self.proxmox.cluster.resources.get(type="storage")
+        except Exception as error:
+            self.logger.debug(
+                "Cluster storage resources unavailable, falling back to per-storage status: %s",
+                error,
+            )
+            return None
+        if not isinstance(resources, list):
+            return None
+
+        rows: dict[tuple[str, str], dict] = {}
+        for item in resources:
+            if not isinstance(item, dict) or item.get("type") != "storage":
+                continue
+            storage_name = item.get("storage")
+            node_name = item.get("node")
+            if storage_name and node_name:
+                rows[(str(storage_name), str(node_name))] = item
+        return rows or None
+
+    def _cluster_storage_status(
+        self,
+        store: dict,
+        node_names: List[str],
+        rows: dict[tuple[str, str], dict],
+    ) -> dict | None:
+        """Build a storage status dict from cluster resource rows.
+
+        Uses the same candidate node order as ``_storage_status`` and keeps the
+        first ``available`` row: a shared storage has one row per node, so rows
+        are never summed. pvestatd publishes ``disk`` and ``maxdisk`` but not
+        ``avail``, so the available space is derived from them.
+        """
+        storage_name = str(store.get("storage"))
+        candidates = [
+            rows[(storage_name, node_name)]
+            for node_name in self._candidate_nodes_for_storage(store, node_names)
+            if (storage_name, node_name) in rows
+        ]
+        if not candidates:
+            return None
+        for row in candidates:
+            if row.get("status") != "available":
+                continue
+            status: dict = {"active": 1, "enabled": 1}
+            used = row.get("disk")
+            total = row.get("maxdisk")
+            if isinstance(used, (int, float)) and isinstance(total, (int, float)):
+                status.update(used=used, total=total, avail=max(total - used, 0))
+            return status
+        return {"active": 0, "enabled": 1}
+
     def get_storage(self) -> List[Content]:
         """List storage pools across the cluster with detailed status.
 
@@ -105,6 +168,13 @@ class StorageTools(ProxmoxTool):
           * Total capacity
           * Available space
         
+        Status and usage are read from ``/cluster/resources?type=storage`` in a
+        single request. If that view is unavailable, each storage falls back to
+        ``/nodes/{node}/storage/{storage}/status``. Disabled storages are
+        reported offline without a query. The available space is derived as
+        ``total - used`` when the cluster view is used; ``get_node_storage``
+        reports the live per-node values.
+
         Implements a fallback mechanism that returns basic information
         if detailed status retrieval fails for any storage pool.
 
@@ -130,10 +200,17 @@ class StorageTools(ProxmoxTool):
         try:
             result = self._call_with_retry("get storage", lambda: self.proxmox.storage.get())
             node_names = self._node_names()
+            cluster_rows = self._cluster_storage_rows()
             storage = []
-            
+
             for store in result:
-                status = self._storage_status(store, node_names)
+                status: dict | None
+                if store.get("disable"):
+                    status = {"active": 0, "enabled": 0}
+                elif cluster_rows is not None:
+                    status = self._cluster_storage_status(store, node_names, cluster_rows)
+                else:
+                    status = self._storage_status(store, node_names)
                 if status is not None:
                     storage.append({
                         "storage": store["storage"],
