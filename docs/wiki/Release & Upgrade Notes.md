@@ -18,6 +18,11 @@ Use this page to track version-level behavior changes, upgrade steps, and rollba
 
 ## Release History
 
+### Version `0.7.7`
+
+- Switches `get_storage` to read status and usage from `GET /cluster/resources?type=storage` in a single request instead of per-storage status calls, with disabled-storage short-circuiting and fallback to per-storage status lookups when unavailable.
+- See [v0.7.7 notes](../releases/v0.7.7.md).
+
 ### Version `0.7.6`
 
 - Adds `update_vm_resources` for QEMU VM CPU cores, memory, balloon target, and additive disk resizing (`PUT .../resize`) with background job tracking, explicit `hotplug` warnings on running VMs, and high-risk policy enforcement.
