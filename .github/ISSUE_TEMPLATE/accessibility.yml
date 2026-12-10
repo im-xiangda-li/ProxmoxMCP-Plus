@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        See our [accessibility statement](https://github.com/RekklesNA/ProxmoxMCP-Plus/blob/main/ACCESSIBILITY.md).
+        See our [accessibility statement](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/blob/main/ACCESSIBILITY.md).
         A text description is enough; recordings and screenshots are optional. You do not need to share medical information.
         This report is public. Remove credentials and identifying details. If this form is inaccessible, use a blank issue or Discussions.
   - type: textarea

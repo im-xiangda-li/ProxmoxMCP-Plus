@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        For suspected vulnerabilities, use [private security reporting](https://github.com/RekklesNA/ProxmoxMCP-Plus/security/advisories/new).
+        For suspected vulnerabilities, use [private security reporting](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/security/advisories/new).
         Issues are public. Remove API/approval tokens, SSH keys, passwords, private hosts/IPs, and identifying data from logs or screenshots.
   - type: input
     id: version

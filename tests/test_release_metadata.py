@@ -154,3 +154,26 @@ def test_release_guard_accepts_matching_tag():
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     result = subprocess.run([sys.executable, str(ROOT / "scripts/check_release.py"), "--tag", f"v{version}"], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_namespace_and_mcp_registry_metadata_use_current_owner():
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    operator_guide = (ROOT / "docs/wiki/Operator Guide.md").read_text(encoding="utf-8")
+
+    assert server["name"] == "io.github.im-xiangda-li/proxmox-mcp-plus"
+    assert server["repository"]["url"] == "https://github.com/im-xiangda-li/ProxmoxMCP-Plus"
+    assert f"<!-- mcp-name: {server['name']} -->" in readme
+    assert "ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest" in readme
+    assert "ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest" in operator_guide
+
+    for rel_path in (
+        "README.md",
+        "docs/wiki/Operator Guide.md",
+        "server.json",
+        "pyproject.toml",
+        "setup.py",
+        "glama.json",
+    ):
+        text = (ROOT / rel_path).read_text(encoding="utf-8")
+        assert "rekklesna" not in text.lower(), f"Stale RekklesNA reference found in {rel_path}"

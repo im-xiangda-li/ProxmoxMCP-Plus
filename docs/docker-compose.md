@@ -59,4 +59,4 @@ docker compose --profile mcp-http up -d --build --force-recreate proxmox-mcp-htt
 
 Both example services drop all Linux capabilities and enable `no-new-privileges`. The image already runs as a non-root user. The bare image's default OpenAPI mode remains unchanged; profile selection applies to Compose.
 
-Related: [issue #183](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/183), [Docker profiles](https://docs.docker.com/compose/how-tos/profiles/), [Compose interpolation](https://docs.docker.com/reference/compose-file/interpolation/).
+Related: [issue #183](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/183), [Docker profiles](https://docs.docker.com/compose/how-tos/profiles/), [Compose interpolation](https://docs.docker.com/reference/compose-file/interpolation/).

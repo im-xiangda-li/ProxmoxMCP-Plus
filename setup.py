@@ -67,9 +67,9 @@ setup(
         "Topic :: System :: Systems Administration",
     ],
     project_urls={
-        "Homepage": "https://github.com/RekklesNA/ProxmoxMCP-Plus",
-        "Documentation": "https://github.com/RekklesNA/ProxmoxMCP-Plus#readme",
-        "Repository": "https://github.com/RekklesNA/ProxmoxMCP-Plus.git",
-        "Issues": "https://github.com/RekklesNA/ProxmoxMCP-Plus/issues",
+        "Homepage": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus",
+        "Documentation": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus#readme",
+        "Repository": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus.git",
+        "Issues": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues",
     },
 )

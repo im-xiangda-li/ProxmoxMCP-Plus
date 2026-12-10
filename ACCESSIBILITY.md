@@ -34,10 +34,10 @@ where possible.
 
 ## Report an accessibility barrier
 
-Use the [accessibility issue form](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new?template=accessibility.yml).
+Use the [accessibility issue form](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new?template=accessibility.yml).
 If the form itself is inaccessible, use a
-[blank issue](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new) or
-[Discussion](https://github.com/RekklesNA/ProxmoxMCP-Plus/discussions).
+[blank issue](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new) or
+[Discussion](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/discussions).
 
 Describe the task, the barrier, expected behavior, and any workaround. If useful,
 include the project version, client/browser/terminal, operating system, and

@@ -1,6 +1,6 @@
 # ProxmoxMCP-Plus
 
-<!-- mcp-name: io.github.RekklesNA/proxmox-mcp-plus -->
+<!-- mcp-name: io.github.im-xiangda-li/proxmox-mcp-plus -->
 
 <div align="center">
   <img src="docs/assets/logo-proxmoxmcp-plus.png" alt="ProxmoxMCP-Plus Logo" width="160"/>
@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://pypi.org/project/proxmox-mcp-plus/"><img alt="PyPI" src="https://img.shields.io/pypi/v/proxmox-mcp-plus"></a>
-  <a href="https://github.com/RekklesNA/ProxmoxMCP-Plus/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/RekklesNA/ProxmoxMCP-Plus"></a>
-  <a href="https://github.com/RekklesNA/ProxmoxMCP-Plus/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/RekklesNA/ProxmoxMCP-Plus/ci.yml?branch=main"></a>
-  <a href="https://github.com/RekklesNA/ProxmoxMCP-Plus/pkgs/container/ProxmoxMCP-Plus"><img alt="GHCR" src="https://img.shields.io/badge/GHCR-container-blue"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/RekklesNA/ProxmoxMCP-Plus"></a>
+  <a href="https://github.com/im-xiangda-li/ProxmoxMCP-Plus/releases"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/im-xiangda-li/ProxmoxMCP-Plus"></a>
+  <a href="https://github.com/im-xiangda-li/ProxmoxMCP-Plus/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/im-xiangda-li/ProxmoxMCP-Plus/ci.yml?branch=main"></a>
+  <a href="https://github.com/im-xiangda-li/ProxmoxMCP-Plus/pkgs/container/ProxmoxMCP-Plus"><img alt="GHCR" src="https://img.shields.io/badge/GHCR-container-blue"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/im-xiangda-li/ProxmoxMCP-Plus"></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   <a href="#safety-model">Safety</a> |
   <a href="#scenario-templates">Scenarios</a> |
   <a href="#documentation">Docs</a> |
-  <a href="https://github.com/RekklesNA/ProxmoxMCP-Plus/wiki">Wiki</a>
+  <a href="https://github.com/im-xiangda-li/ProxmoxMCP-Plus/wiki">Wiki</a>
 </p>
 
 [![Architecture: MCP and OpenAPI entry points, guarded target-aware tools, Proxmox VE, and persistent jobs](docs/assets/proxmoxmcp-nature-architecture.svg)](docs/assets/proxmoxmcp-nature-architecture.svg)
@@ -189,7 +189,7 @@ docker run --rm -p 127.0.0.1:8000:8000 \
   -e MCP_TRANSPORT=STREAMABLE_HTTP \
   -e MCP_API_KEY="$MCP_API_KEY" \
   -v "$(pwd)/proxmox-config/config.json:/app/proxmox-config/config.json:ro" \
-  ghcr.io/rekklesna/proxmoxmcp-plus:latest
+  ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest
 ```
 
 Point MCP clients at:
@@ -251,7 +251,7 @@ docker run --rm -p 127.0.0.1:8000:8000 \
   -e MCP_ALLOWED_HOSTS=mcp.example.com:*,localhost:* \
   -e MCP_ALLOWED_ORIGINS=https://mcp.example.com \
   -v "$(pwd)/proxmox-config/config.json:/app/proxmox-config/config.json:ro" \
-  ghcr.io/rekklesna/proxmoxmcp-plus:latest
+  ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest
 ```
 
 Then connect the OAuth-capable client to:
@@ -368,7 +368,7 @@ export PROXMOX_API_KEY="$(openssl rand -hex 32)"
 docker run --rm -p 127.0.0.1:8811:8811 \
   -e PROXMOX_API_KEY="$PROXMOX_API_KEY" \
   -v "$(pwd)/proxmox-config/config.json:/app/proxmox-config/config.json:ro" \
-  ghcr.io/rekklesna/proxmoxmcp-plus:latest
+  ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest
 ```
 
 Verify the OpenAPI surface:
@@ -384,7 +384,7 @@ For local unauthenticated development only, set `PROXMOX_ALLOW_NO_AUTH=true`.
 #### Source checkout
 
 ```bash
-git clone https://github.com/RekklesNA/ProxmoxMCP-Plus.git
+git clone https://github.com/im-xiangda-li/ProxmoxMCP-Plus.git
 cd ProxmoxMCP-Plus
 uv venv
 uv pip install -e ".[dev]"
@@ -619,7 +619,7 @@ The README is intentionally optimized for fast GitHub comprehension. Longer oper
 
 Published wiki:
 
-- [GitHub Wiki Home](https://github.com/RekklesNA/ProxmoxMCP-Plus/wiki/Home)
+- [GitHub Wiki Home](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/wiki/Home)
 
 ## Repo Layout
 
@@ -657,8 +657,8 @@ for the reviewed runtime lock workflow.
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Accessibility](ACCESSIBILITY.md)
 - [Security Policy](.github/SECURITY.md)
-- [Report an issue](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new/choose)
-- [Discussions](https://github.com/RekklesNA/ProxmoxMCP-Plus/discussions)
+- [Report an issue](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new/choose)
+- [Discussions](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/discussions)
 
 ## License
 

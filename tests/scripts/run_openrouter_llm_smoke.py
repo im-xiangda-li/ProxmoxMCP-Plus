@@ -82,7 +82,7 @@ def main() -> int:
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/RekklesNA/ProxmoxMCP-Plus",
+            "HTTP-Referer": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus",
             "X-Title": "ProxmoxMCP-Plus Smoke Test",
         },
         json=payload,

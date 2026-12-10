@@ -30,7 +30,7 @@ This directory contains the markdown files intended for the GitHub Wiki and the 
 2. Clone the wiki repository:
 
 ```bash
-git clone https://github.com/RekklesNA/ProxmoxMCP-Plus.wiki.git
+git clone https://github.com/im-xiangda-li/ProxmoxMCP-Plus.wiki.git
 ```
 
 3. Copy the files from `docs/wiki/` into the root of the cloned wiki repository.
