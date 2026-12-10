@@ -18,6 +18,12 @@ Use this page to track version-level behavior changes, upgrade steps, and rollba
 
 ## Release History
 
+### Version `0.7.8`
+
+- Pre-flights `VM.Allocate` on `/vms/{vmid}` via `GET /access/permissions?path=/vms/{vmid}` before stopping running QEMU VMs or LXC containers during forced deletion (`delete_vm` / `delete_container` with `force=True`), preventing unauthorized deletes from force-stopping running guests.
+- Migrates remaining `RekklesNA` / `ghcr.io/rekklesna/` references across docs, GHCR examples, package metadata, and MCP Registry metadata (`server.json` + `README.md` `mcp-name` ownership marker) to `im-xiangda-li` / `io.github.im-xiangda-li/proxmox-mcp-plus`.
+- See [v0.7.8 notes](../releases/v0.7.8.md).
+
 ### Version `0.7.7`
 
 - Switches `get_storage` to read status and usage from `GET /cluster/resources?type=storage` in a single request instead of per-storage status calls, with disabled-storage short-circuiting and fallback to per-storage status lookups when unavailable.
