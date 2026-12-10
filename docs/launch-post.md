@@ -30,7 +30,7 @@ I verified these paths against a live Proxmox environment:
 
 Repo:
 
-- GitHub: https://github.com/RekklesNA/ProxmoxMCP-Plus
+- GitHub: https://github.com/im-xiangda-li/ProxmoxMCP-Plus
 - PyPI: https://pypi.org/project/proxmox-mcp-plus/
 
 If you work on homelab automation, AI infra, MCP tooling, or self-hosted assistant workflows, feedback is welcome.
@@ -43,7 +43,7 @@ It lets LLMs and AI agents do real VM, LXC, snapshot, backup, restore, ISO, and 
 
 Not just docs either: core paths were verified on a live Proxmox lab.
 
-GitHub: https://github.com/RekklesNA/ProxmoxMCP-Plus
+GitHub: https://github.com/im-xiangda-li/ProxmoxMCP-Plus
 
 ## Show HN version
 
@@ -60,4 +60,4 @@ The main thing I wanted to prove was that it is not just a wrapper around docume
 
 I tested live workflows for VM, LXC, snapshot, backup, restore, ISO, container SSH execution, local authenticated `/health`, and Docker `/livez`.
 
-Repo: https://github.com/RekklesNA/ProxmoxMCP-Plus
+Repo: https://github.com/im-xiangda-li/ProxmoxMCP-Plus

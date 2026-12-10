@@ -6,7 +6,7 @@ Local repair branch: `Dev-issue-125-cluster-status`.
 
 ## Finding and upstream evidence
 
-[Issue #125](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/125)
+[Issue #125](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/125)
 is reproducible in the application using a mocked Proxmox API response.
 The upstream [Proxmox status implementation](https://github.com/proxmox/pve-manager/blob/master/PVE/API2/Cluster.pm)
 defines `quorate` as an optional cluster-only boolean and returns a local

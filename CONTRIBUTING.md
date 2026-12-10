@@ -5,12 +5,12 @@ welcome. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Choose the right channel
 
-- Report reproducible bugs with the [bug report form](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new?template=bug_report.yml).
-- Describe a concrete use case with the [feature request form](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new?template=feature_request.yml).
-- Report accessibility barriers using the [accessibility form](https://github.com/RekklesNA/ProxmoxMCP-Plus/issues/new?template=accessibility.yml).
-- Ask usage or setup questions in [Discussions](https://github.com/RekklesNA/ProxmoxMCP-Plus/discussions).
+- Report reproducible bugs with the [bug report form](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new?template=bug_report.yml).
+- Describe a concrete use case with the [feature request form](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new?template=feature_request.yml).
+- Report accessibility barriers using the [accessibility form](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/issues/new?template=accessibility.yml).
+- Ask usage or setup questions in [Discussions](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/discussions).
 - Report suspected vulnerabilities privately through the
-  [security reporting page](https://github.com/RekklesNA/ProxmoxMCP-Plus/security/advisories/new),
+  [security reporting page](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/security/advisories/new),
   following the [Security Policy](.github/SECURITY.md).
 
 Search existing issues and PRs first. For substantial changes, discuss the problem

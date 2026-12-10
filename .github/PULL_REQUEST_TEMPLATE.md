@@ -17,11 +17,11 @@ required for a PR.
 
 ## Checklist
 
-- [ ] I reviewed [CONTRIBUTING.md](https://github.com/RekklesNA/ProxmoxMCP-Plus/blob/main/CONTRIBUTING.md) and kept the change scoped.
+- [ ] I reviewed [CONTRIBUTING.md](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/blob/main/CONTRIBUTING.md) and kept the change scoped.
 - [ ] I added relevant regression coverage, or explained why it is not needed.
 - [ ] I updated affected documentation/examples, or explained why none change.
 - [ ] I removed credentials, private configuration, and sensitive log details.
 
 Report suspected vulnerabilities privately using the
-[Security Policy](https://github.com/RekklesNA/ProxmoxMCP-Plus/blob/main/.github/SECURITY.md),
+[Security Policy](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/blob/main/.github/SECURITY.md),
 not in a public PR description.

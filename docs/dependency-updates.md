@@ -57,7 +57,7 @@ The custom runtime lock still requires the same reviewed refresh, including when
 the affected dependency is transitive.
 
 Check update status and errors on the
-[Dependabot page](https://github.com/RekklesNA/ProxmoxMCP-Plus/network/updates).
+[Dependabot page](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/network/updates).
 
 ## Required Dependency Checks
 

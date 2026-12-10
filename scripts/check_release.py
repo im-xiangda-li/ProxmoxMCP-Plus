@@ -22,7 +22,13 @@ def check(root: Path, tag: str = "", dist: Path | None = None) -> str:
             versions["setup.py"] = next(ast.literal_eval(kw.value) for kw in node.keywords if kw.arg == "version")
     versions["package"] = re.search(r'__version__\s*=\s*["\x27]([^"\x27]+)', (root / "src/proxmox_mcp/__init__.py").read_text())[1]
     versions["manifest"] = json.loads((root / "manifest.json").read_text())["version"]
-    server = json.loads((root / "server.json").read_text())
+    server = json.loads((root / "server.json").read_text(encoding="utf-8"))
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    expected_mcp_marker = f"<!-- mcp-name: {server['name']} -->"
+    if expected_mcp_marker not in readme:
+        raise ValueError(
+            f"README.md is missing MCP Registry ownership marker: {expected_mcp_marker}"
+        )
     versions["registry"] = server["version"]
     versions.update({f"registry package {i}": p["version"] for i, p in enumerate(server["packages"])})
     if tag:

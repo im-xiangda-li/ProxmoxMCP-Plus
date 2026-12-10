@@ -272,7 +272,7 @@ docker run --rm -p 127.0.0.1:8000:8000 \
   -e MCP_TRANSPORT=STREAMABLE_HTTP \
   -e MCP_API_KEY="$MCP_API_KEY" \
   -v "$(pwd)/proxmox-config/config.json:/app/proxmox-config/config.json:ro" \
-  ghcr.io/rekklesna/proxmoxmcp-plus:latest
+  ghcr.io/im-xiangda-li/proxmoxmcp-plus:latest
 ```
 
 ## Operating Checklist

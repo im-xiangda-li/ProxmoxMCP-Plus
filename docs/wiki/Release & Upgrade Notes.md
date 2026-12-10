@@ -360,7 +360,7 @@ Use this page to track version-level behavior changes, upgrade steps, and rollba
   - `docs/releases/v0.5.11.md`
   - `docs/wiki/Release & Upgrade Notes.md`
 - Upgrade steps:
-  - pull `ghcr.io/rekklesna/proxmoxmcp-plus:0.5.11` or `latest` normally; Docker selects the host architecture automatically
+  - pull `ghcr.io/im-xiangda-li/proxmoxmcp-plus:0.5.11` or `latest` normally; Docker selects the host architecture automatically
   - no Compose or MCP client configuration change is required
 - Rollback notes:
   - use `v0.5.10` if a registry or Docker installation cannot consume a multi-architecture manifest

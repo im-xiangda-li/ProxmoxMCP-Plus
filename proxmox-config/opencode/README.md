@@ -42,7 +42,7 @@ For a self-signed lab certificate, set both `PROXMOX_VERIFY_SSL=false` and `PROX
 The MCP command in `opencode.jsonc` sources the environment file automatically:
 
 ```json
-"command": ["sh", "-c", ". ./proxmox-mcp.env && uvx --from git+https://github.com/RekklesNA/ProxmoxMCP-Plus.git proxmox-mcp"]
+"command": ["sh", "-c", ". ./proxmox-mcp.env && uvx --from git+https://github.com/im-xiangda-li/ProxmoxMCP-Plus.git proxmox-mcp"]
 ```
 
 **No manual sourcing needed** - OpenCode runs the MCP, and the MCP command sources `proxmox-mcp.env` before starting.

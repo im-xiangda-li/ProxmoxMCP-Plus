@@ -135,7 +135,7 @@ Community guides are hosted separately and may describe version-specific
 behavior that changes over time. Review this project's Operator Guide and
 Security Guide before exposing MCP, OpenAPI, or client endpoints.
 
-- [Jetson Orin Nano with Ollama and Open WebUI](https://github.com/RekklesNA/proxmox-mcp-plus-JetsonOrinNano-setup)
+- [Jetson Orin Nano with Ollama and Open WebUI](https://github.com/im-xiangda-li/proxmox-mcp-plus-JetsonOrinNano-setup)
   — a version-pinned walkthrough for running ProxmoxMCP-Plus with a local
   7B-class model on an 8GB NVIDIA Jetson Orin Nano. Based on the original
   community guide by `nroam`, reviewed and maintained by the ProxmoxMCP-Plus

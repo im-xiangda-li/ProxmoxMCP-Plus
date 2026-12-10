@@ -146,7 +146,7 @@ Check:
 - the sudo rule for `pct exec` exists if `use_sudo=true`
 - command policy is not blocking the command
 
-Also see [Container Command Execution Guide](https://github.com/RekklesNA/ProxmoxMCP-Plus/blob/main/docs/container-command-execution.md).
+Also see [Container Command Execution Guide](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/blob/main/docs/container-command-execution.md).
 
 ## Tool Is Registered But Returns Empty Results
 

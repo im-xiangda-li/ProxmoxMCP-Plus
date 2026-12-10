@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.RekklesNA/proxmox-mcp-plus",
+  "name": "io.github.im-xiangda-li/proxmox-mcp-plus",
   "title": "ProxmoxMCP-Plus",
   "description": "Proxmox VE MCP server for VMs, LXCs, snapshots, backups, storage, and cluster operations.",
-  "websiteUrl": "https://github.com/RekklesNA/ProxmoxMCP-Plus",
+  "websiteUrl": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus",
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/RekklesNA/ProxmoxMCP-Plus/main/docs/assets/logo-proxmoxmcp-plus-400.png",
+      "src": "https://raw.githubusercontent.com/im-xiangda-li/ProxmoxMCP-Plus/main/docs/assets/logo-proxmoxmcp-plus-400.png",
       "sizes": [
         "400x400"
       ],
@@ -15,7 +15,7 @@
   ],
   "repository": {
     "id": "988856738",
-    "url": "https://github.com/RekklesNA/ProxmoxMCP-Plus",
+    "url": "https://github.com/im-xiangda-li/ProxmoxMCP-Plus",
     "source": "github"
   },
   "version": "0.7.7",

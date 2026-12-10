@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe the user problem before the implementation. For setup help, use [Discussions](https://github.com/RekklesNA/ProxmoxMCP-Plus/discussions).
+        Describe the user problem before the implementation. For setup help, use [Discussions](https://github.com/im-xiangda-li/ProxmoxMCP-Plus/discussions).
         Do not include credentials, private infrastructure details, or unreported security vulnerabilities.
   - type: textarea
     id: problem
