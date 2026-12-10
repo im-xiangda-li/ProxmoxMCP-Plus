@@ -840,19 +840,19 @@ class ContainerTools(ProxmoxTool):
                             continue
                         # Pre-authorise the delete BEFORE touching power state.
                         # The stop is gated by VM.PowerMgmt while the delete is
-                        # gated by Container.Allocate. If we stop first and the
-                        # delete is then refused, the container has already been
-                        # force-stopped with no rollback -- the tool reports
-                        # failure while it has caused a destructive side effect.
-                        # A failed probe returns None (unknown) and we fall
+                        # gated by VM.Allocate on /vms/{vmid} (shared by both
+                        # QEMU VMs and LXC containers in Proxmox VE). If we stop
+                        # first and the delete is then refused, the container
+                        # has already been force-stopped with no rollback.
+                        # A failed probe returns None (unknown) and falls
                         # through to the previous behaviour.
-                        delete_allowed = _can_delete_guest(self.proxmox, "lxc", vmid)
+                        delete_allowed = _can_delete_guest(self.proxmox, vmid)
                         if delete_allowed is False:
                             rec["ok"] = False
                             rec["error"] = (
                                 f"No permission to delete container {vmid}: the "
-                                f"Container.Allocate privilege is required on "
-                                f"/lxc/{vmid}. Refusing to stop the container "
+                                f"VM.Allocate privilege is required on "
+                                f"/vms/{vmid}. Refusing to stop the container "
                                 f"because the delete would be rejected."
                             )
                             results.append(rec)

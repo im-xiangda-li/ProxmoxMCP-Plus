@@ -1,48 +1,40 @@
-"""
-Upstream fix proposal for im-xiangda-li/ProxmoxMCP-Plus#232
+"""Pre-flight delete authorisation helpers for guest deletion tools.
 
-delete_vm / delete_container currently stop the guest BEFORE attempting the
-delete. The stop is gated by VM.PowerMgmt and the delete by VM.Allocate --
-two different privileges -- so a caller that holds the first but not the
-second stops the guest and then fails the delete, with NO rollback. The tool
-reports failure while the guest has already been force-stopped.
+``delete_vm`` and ``delete_container`` stop a running guest before calling
+Proxmox's delete endpoint when ``force=True``. Because stopping requires
+``VM.PowerMgmt`` while deleting requires ``VM.Allocate`` on ``/vms/{vmid}``
+(for both QEMU VMs and LXC containers), a caller holding ``VM.PowerMgmt``
+without ``VM.Allocate`` would otherwise force-stop the guest and then fail the
+delete with ``403 Forbidden``.
 
-Fix: probe delete-authorisation (VM.Allocate / Container.Allocate on the
-target path) BEFORE touching power state, and fail fast with a clear
-"no permission to delete" error. The guest's power state is only changed once
-the delete is known to be permitted.
-
-Implementation notes:
-  * Proxmox exposes the caller's effective privileges via
-    GET /api2/json/access/permissions. The response maps a path to a map of
-    privilege -> 1. We look up the target path ("/vms/<vmid>" for QEMU,
-    "/lxc/<vmid>" for LXC) and check for the Allocate privilege.
-  * We deliberately use the TARGET path rather than "/" so the check
-    mirrors what the delete itself will be evaluated against.
-  * If the permissions probe itself fails for any reason we do NOT hard-fail:
-    we fall through to the existing behaviour and let the delete attempt be
-    the authority. A probe failure must not turn a permitted delete into a
-    refusal; it only means we cannot pre-authorise.
-  * The existing stop-then-delete flow is preserved for callers that DO hold
-    the privilege, so this is strictly a fail-fast improvement.
+These helpers query ``GET /api2/json/access/permissions?path=/vms/{vmid}`` so
+Proxmox computes the caller's exact effective privileges on the target path
+(accounting for inheritance, ``propagate=0``, resource pools, ``NoAccess``, and
+API token privilege separation). If the probe fails or returns an unexpected
+shape, ``None`` is returned so callers fall through rather than turning an
+indeterminate probe into a false refusal.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
 
-# Privilege required to delete a guest, per Proxmox's permission model.
-#   QEMU: VM.Allocate   (Container.Allocate is the LXC equivalent)
-#   LXC : Container.Allocate
-_VM_DELETE_PRIVILEGE = "VM.Allocate"
-_CONTAINER_DELETE_PRIVILEGE = "Container.Allocate"
+# In Proxmox VE, both QEMU VMs and LXC containers require VM.Allocate on
+# /vms/{vmid} to be destroyed (PVE::API2::Qemu::destroy_vm and
+# PVE::API2::LXC::destroy_vm).
+_GUEST_DELETE_PRIVILEGE = "VM.Allocate"
 
 
 def _permissions_grant(proxmox: Any, path: str, privilege: str) -> Optional[bool]:
     """Return True/False if the caller holds ``privilege`` on ``path``.
+
+    Proxmox's ``GET /access/permissions?path=<path>`` returns
+    ``{path: {privilege: 0|1, ...}}`` containing only granted privileges, where
+    ``0``/``1`` is the propagation flag (not allow/deny). A key with value ``0``
+    (e.g. non-propagating or resource-pool-derived ACLs) is therefore granted.
 
     Returns ``None`` when the effective-permissions probe could not be
     completed (unsupported endpoint, transport error, malformed response).
@@ -51,60 +43,33 @@ def _permissions_grant(proxmox: Any, path: str, privilege: str) -> Optional[bool
     try:
         # proxmoxer resolves arbitrary attribute paths lazily, so the
         # effective-permissions endpoint is reached as
-        #   proxmox.access.permissions.get()
-        # (an attribute chain -- NOT a call to access()).
-        perms = proxmox.access.permissions.get()
+        #   proxmox.access.permissions.get(path=path)
+        perms = proxmox.access.permissions.get(path=path)
     except Exception as exc:  # noqa: BLE001 - probe must never break the op
-        logger.debug("Effective-permissions probe failed (%s); proceeding without pre-authorisation", exc)
+        logger.debug(
+            "Effective-permissions probe failed (%s); proceeding without pre-authorisation",
+            exc,
+        )
         return None
 
     if not isinstance(perms, dict):
         return None
 
-    # Proxmox keys the map by path. Some deployments return the path with a
-    # trailing slash, so try both.
-    node_perms: Dict[str, Any] = {}
-    for candidate in (path, path + "/"):
-        value = perms.get(candidate)
-        if isinstance(value, dict):
-            node_perms = value
-            break
-    else:
-        # Fall back to the closest enclosing path we were granted, e.g.
-        # "/vms/119" -> "/vms" -> "/". Proxmox returns privileges for the
-        # deepest granted path plus its ancestors.
-        for candidate in ("/", path.rsplit("/", 1)[0] + "/" if "/" in path else "/"):
-            value = perms.get(candidate)
-            if isinstance(value, dict):
-                node_perms = value
-                break
-
-    if not node_perms:
+    path_perms = perms.get(path)
+    if not isinstance(path_perms, dict):
         return None
 
-    granted = node_perms.get(privilege)
-    if granted is None:
-        return False
-    try:
-        return bool(int(granted))
-    except (TypeError, ValueError):
-        return bool(granted)
+    granted = path_perms.get(privilege)
+    return granted is not None and granted is not False
 
 
 def _can_delete_guest(
     proxmox: Any,
-    kind: str,
-    vmid: str,
+    vmid: str | int,
 ) -> Optional[bool]:
-    """Pre-authorise a guest deletion without changing any state.
+    """Pre-authorise a QEMU VM or LXC container deletion without changing state.
 
-    ``kind`` is ``"qemu"`` or ``"lxc"``. Returns True (permitted), False
-    (definitely not permitted) or None (unknown -- probe failed).
+    Returns ``True`` (permitted), ``False`` (definitely not permitted), or
+    ``None`` (unknown -- probe failed or returned an unexpected shape).
     """
-    if kind == "lxc":
-        privilege = _CONTAINER_DELETE_PRIVILEGE
-        path = f"/lxc/{vmid}"
-    else:
-        privilege = _VM_DELETE_PRIVILEGE
-        path = f"/vms/{vmid}"
-    return _permissions_grant(proxmox, path, privilege)
+    return _permissions_grant(proxmox, f"/vms/{vmid}", _GUEST_DELETE_PRIVILEGE)

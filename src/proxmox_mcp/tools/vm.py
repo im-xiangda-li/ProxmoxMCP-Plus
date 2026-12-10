@@ -1406,21 +1406,19 @@ Clone Configuration:
                 else:
                     # Pre-authorise the delete BEFORE touching power state.
                     # The stop is gated by VM.PowerMgmt while the delete is
-                    # gated by VM.Allocate. If we stop first and the delete is
-                    # then refused, the guest has already been force-stopped
-                    # with no rollback -- the tool reports failure while it has
-                    # caused a destructive side effect. Probing first makes
-                    # the operation fail fast without changing power state.
-                    # A failed probe returns None (unknown) and we fall
-                    # through to the previous behaviour, so a probe failure
-                    # never turns a permitted delete into a refusal.
-                    delete_allowed = _can_delete_guest(self.proxmox, "qemu", vmid)
+                    # gated by VM.Allocate on /vms/{vmid}. If we stop first and
+                    # the delete is then refused, the guest has already been
+                    # force-stopped with no rollback -- the tool reports failure
+                    # while causing a destructive side effect. A failed probe
+                    # returns None (unknown) and falls through so a probe
+                    # failure never turns a permitted delete into a refusal.
+                    delete_allowed = _can_delete_guest(self.proxmox, vmid)
                     if delete_allowed is False:
                         raise ValueError(
                             f"No permission to delete VM {vmid} ({vm_name}): the "
                             f"VM.Allocate privilege is required on /vms/{vmid}. "
-                            f"Refusing to stop the guest because the delete would "
-                            f"be rejected. Stop the VM yourself, then delete it."
+                            f"Refusing to stop the VM because the delete would "
+                            f"be rejected."
                         )
                     # Force stop the VM first
                     stop_upid = self.proxmox.nodes(node).qemu(vmid).status.stop.post()
