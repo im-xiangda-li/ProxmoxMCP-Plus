@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from mcp.types import TextContent as Content
 from proxmox_mcp.models import ToolResult
 from .base import ProxmoxTool, _log_safe, InventoryList, completeness_content
+from ._delete_authorisation import _can_delete_guest
 from .console.container_manager import ContainerConsoleManager
 
 
@@ -835,6 +836,25 @@ class ContainerTools(ProxmoxTool):
                         if not force:
                             rec["ok"] = False
                             rec["error"] = "Container is running. Use force=True to stop and delete."
+                            results.append(rec)
+                            continue
+                        # Pre-authorise the delete BEFORE touching power state.
+                        # The stop is gated by VM.PowerMgmt while the delete is
+                        # gated by VM.Allocate on /vms/{vmid} (shared by both
+                        # QEMU VMs and LXC containers in Proxmox VE). If we stop
+                        # first and the delete is then refused, the container
+                        # has already been force-stopped with no rollback.
+                        # A failed probe returns None (unknown) and falls
+                        # through to the previous behaviour.
+                        delete_allowed = _can_delete_guest(self.proxmox, vmid)
+                        if delete_allowed is False:
+                            rec["ok"] = False
+                            rec["error"] = (
+                                f"No permission to delete container {vmid}: the "
+                                f"VM.Allocate privilege is required on "
+                                f"/vms/{vmid}. Refusing to stop the container "
+                                f"because the delete would be rejected."
+                            )
                             results.append(rec)
                             continue
                         # Force stop the container first
