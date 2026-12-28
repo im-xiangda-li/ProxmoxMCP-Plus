@@ -59,6 +59,17 @@ def test_setup_metadata_tracks_pyproject_runtime_contract():
     }
 
 
+def test_runtime_requirements_input_tracks_package_dependencies():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    base = (ROOT / "requirements/base.in").read_text(encoding="utf-8")
+    requirements = {
+        Requirement(line.strip())
+        for line in base.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+    assert requirements == {Requirement(raw) for raw in project["project"]["dependencies"]}
+
+
 def test_runtime_lock_satisfies_package_dependency_constraints():
     """A green source install must not hide an incompatible Docker runtime lock."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
