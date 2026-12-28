@@ -154,6 +154,9 @@ jobs:
         twine check dist/*
         python scripts/check_release.py --dist dist
 
+    - name: Verify installed MCP SDK 1.x and reject 2.x
+      run: bash scripts/check_mcp_sdk.sh dist/*.whl
+
     - name: pip-audit
       run: |
         pip-audit -r requirements/runtime.lock --format cyclonedx-json --output sbom.json
